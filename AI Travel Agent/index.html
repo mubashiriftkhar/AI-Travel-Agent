@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Travel Agent</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --primary-color: #0077b6;
+            --secondary-color: #0096c7;
+            --light-bg: #e6f7ff;
+            --white: #ffffff;
+        }
+        
+        body {
+            background: linear-gradient(to bottom right, var(--light-bg), var(--white));
+            font-family: 'Trebuchet MS', sans-serif;
+            color: #333;
+        }
+        
+        .travel-header {
+            color: var(--primary-color);
+            margin-bottom: 20px;
+        }
+        
+        .travel-subheader {
+            color: var(--primary-color);
+            margin: 25px 0 15px;
+            border-bottom: 2px solid var(--light-bg);
+            padding-bottom: 10px;
+        }
+        
+        .travel-card {
+            background-color: var(--white);
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+        
+        .travel-btn {
+            background-color: var(--secondary-color);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 16px;
+            padding: 10px 20px;
+            transition: background-color 0.3s;
+        }
+        
+        .travel-btn:hover {
+            background-color: var(--primary-color);
+        }
+        
+        .required label::after {
+            content: " *";
+            color: red;
+        }
+        
+        .loading-spinner {
+            display: none;
+            text-align: center;
+            padding: 20px;
+        }
+        
+        .result-section {
+            display: none;
+            margin-top: 30px;
+        }
+        
+        .streaming-output {
+            background-color: #f8f9fa;
+            border-radius: 8px;
+            padding: 15px;
+            min-height: 200px;
+            max-height: 500px;
+            overflow-y: auto;
+            white-space: pre-wrap;
+            font-family: monospace;
+        }
+        
+        .footer {
+            margin-top: 40px;
+            padding-top: 20px;
+            border-top: 1px solid #dee2e6;
+            text-align: center;
+            color: var(--primary-color);
+        }
+    </style>
+</head>
+<body>
+    <div class="container py-4">
+        <!-- Header -->
+        <div class="row mb-4">
+            <div class="col-12 text-center">
+                <h1 class="travel-header"><i class="fas fa-globe-americas"></i> AI Travel Agent</h1>
+                <p class="lead">Your personal assistant for planning dream trips <i class="fas fa-plane"></i><i class="fas fa-umbrella-beach"></i></p>
+            </div>
+        </div>
+
+        <!-- User Query Section -->
+        <div class="travel-card">
+            <h2 class="travel-subheader"><i class="fas fa-pencil-alt"></i> Plan Your Trip</h2>
+            
+            <form id="travelForm">
+                <!-- Compulsory Fields -->
+                <div class="mb-3 required">
+                    <label for="query" class="form-label">What kind of trip would you like? *</label>
+                    <textarea class="form-control" id="query" rows="3" placeholder="E.g., Plan me a one month Bali trip in October..."></textarea>
+                </div>
+                
+                <div class="row mb-3">
+                    <div class="col-md-4 required">
+                        <label for="departure" class="form-label">Departure City *</label>
+                        <input type="text" class="form-control" id="departure" placeholder="New York">
+                    </div>
+                    <div class="col-md-4 required">
+                        <label for="destination" class="form-label">Destination *</label>
+                        <input type="text" class="form-control" id="destination" placeholder="Bali">
+                    </div>
+                    <div class="col-md-4 required">
+                        <label for="travelers" class="form-label">Number of Travelers *</label>
+                        <input type="number" class="form-control" id="travelers" min="1" value="1">
+                    </div>
+                </div>
+                
+                <div class="row mb-3">
+                    <div class="col-md-6 required">
+                        <label for="startDate" class="form-label">Start Date *</label>
+                        <input type="date" class="form-control" id="startDate">
+                    </div>
+                    <div class="col-md-6 required">
+                        <label for="endDate" class="form-label">End Date *</label>
+                        <input type="date" class="form-control" id="endDate">
+                    </div>
+                </div>
+                
+                <div class="row mb-3">
+                    <div class="col-md-6">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="roundTrip" checked>
+                            <label class="form-check-label" for="roundTrip">
+                                Round Trip
+                            </label>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="row mb-3">
+                    <div class="col-md-6 required">
+                        <label for="budget" class="form-label"><i class="fas fa-money-bill-wave"></i> Budget *</label>
+                        <input type="number" class="form-control" id="budget" min="100" value="2000" step="100">
+                    </div>
+                    <div class="col-md-6 required">
+                        <label for="currency" class="form-label">Currency *</label>
+                        <select class="form-select" id="currency">
+                            <option value="USD">USD</option>
+                            <option value="EUR">EUR</option>
+                            <option value="PKR">PKR</option>
+                            <option value="GBP">GBP</option>
+                            <option value="JPY">JPY</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <!-- Optional Fields -->
+                <div class="row mb-3">
+                    <div class="col-12">
+                        <label class="form-label"><i class="fas fa-bullseye"></i> Activities</label>
+                        <div id="activitiesContainer">
+                            <div class="form-check form-check-inline">
+                                <input class="form-check-input activity-checkbox" type="checkbox" id="beaches" value="Beaches">
+                                <label class="form-check-label" for="beaches">Beaches</label>
+                            </div>
+                            <div class="form-check form-check-inline">
+                                <input class="form-check-input activity-checkbox" type="checkbox" id="mountains" value="Mountains">
+                                <label class="form-check-label" for="mountains">Mountains</label>
+                            </div>
+                            <div class="form-check form-check-inline">
+                                <input class="form-check-input activity-checkbox" type="checkbox" id="cityTours" value="City Tours">
+                                <label class="form-check-label" for="cityTours">City Tours</label>
+                            </div>
+                            <div class="form-check form-check-inline">
+                                <input class="form-check-input activity-checkbox" type="checkbox" id="adventure" value="Adventure">
+                                <label class="form-check-label" for="adventure">Adventure</label>
+                            </div>
+                            <div class="form-check form-check-inline">
+                                <input class="form-check-input activity-checkbox" type="checkbox" id="museums" value="Museums">
+                                <label class="form-check-label" for="museums">Museums</label>
+                            </div>
+                            <div class="form-check form-check-inline">
+                                <input class="form-check-input activity-checkbox" type="checkbox" id="food" value="Food">
+                                <label class="form-check-label" for="food">Food</label>
+                            </div>
+                            <div class="form-check form-check-inline">
+                                <input class="form-check-input activity-checkbox" type="checkbox" id="romanticDinner" value="Romantic Dinner">
+                                <label class="form-check-label" for="romanticDinner">Romantic Dinner</label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="row mb-3">
+                    <div class="col-md-6">
+                        <label for="customActivity" class="form-label">➕ Add Custom Activity</label>
+                        <input type="text" class="form-control" id="customActivity" placeholder="Enter custom activity">
+                    </div>
+                </div>
+                
+                <div class="row mb-3">
+                    <div class="col-md-4">
+                        <label for="accommodation" class="form-label"><i class="fas fa-hotel"></i> Accommodation</label>
+                        <select class="form-select" id="accommodation">
+                            <option value="Hotel">Hotel</option>
+                            <option value="Resort">Resort</option>
+                            <option value="Airbnb">Airbnb</option>
+                            <option value="Hostel">Hostel</option>
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <label for="transportation" class="form-label"><i class="fas fa-car"></i> Transportation</label>
+                        <select class="form-select" id="transportation">
+                            <option value="Flight">Flight</option>
+                            <option value="Train">Train</option>
+                            <option value="Car">Car</option>
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label"><i class="fas fa-utensils"></i> Food Preferences</label>
+                        <div>
+                            <div class="form-check form-check-inline">
+                                <input class="form-check-input food-checkbox" type="checkbox" id="halal" value="Halal">
+                                <label class="form-check-label" for="halal">Halal</label>
+                            </div>
+                            <div class="form-check form-check-inline">
+                                <input class="form-check-input food-checkbox" type="checkbox" id="vegan" value="Vegan">
+                                <label class="form-check-label" for="vegan">Vegan</label>
+                            </div>
+                            <div class="form-check form-check-inline">
+                                <input class="form-check-input food-checkbox" type="checkbox" id="vegetarian" value="Vegetarian">
+                                <label class="form-check-label" for="vegetarian">Vegetarian</label>
+                            </div>
+                            <div class="form-check form-check-inline">
+                                <input class="form-check-input food-checkbox" type="checkbox" id="seafood" value="Seafood">
+                                <label class="form-check-label" for="seafood">Seafood</label>
+                            </div>
+                            <div class="form-check form-check-inline">
+                                <input class="form-check-input food-checkbox" type="checkbox" id="localCuisine" value="Local Cuisine">
+                                <label class="form-check-label" for="localCuisine">Local Cuisine</label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="d-grid">
+                    <button type="submit" class="btn travel-btn">
+                        <i class="fas fa-rocket"></i> Generate Trip Plan
+                    </button>
+                </div>
+            </form>
+        </div>
+        
+        <!-- Trip Details Section -->
+        <div class="travel-card" id="tripDetailsSection" style="display: none;">
+            <h2 class="travel-subheader"><i class="fas fa-clipboard-list"></i> Trip Details</h2>
+            <div id="tripDetails"></div>
+        </div>
+        
+        <!-- Loading Spinner -->
+        <div class="loading-spinner" id="loadingSpinner">
+            <div class="spinner-border text-primary" role="status">
+                <span class="visually-hidden">Loading...</span>
+            </div>
+            <p class="mt-2">🤖 AI is planning your trip...</p>
+        </div>
+        
+        <!-- AI Suggested Plan Section -->
+        <div class="travel-card result-section" id="resultSection">
+            <h2 class="travel-subheader"><i class="fas fa-lightbulb"></i> AI Suggested Plan</h2>
+            <div class="streaming-output" id="streamingOutput"></div>
+            <div class="mt-3" id="elapsedTime"></div>
+        </div>
+        
+        <!-- Footer -->
+        <div class="footer">
+            <p><i class="fas fa-palm-tree"></i> <strong>AI Travel Agent</strong> – Making your journeys smarter and easier <i class="fas fa-rocket"></i></p>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // Set default dates
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('startDate').value = today;
+            document.getElementById('endDate').value = today;
+            
+            const form = document.getElementById('travelForm');
+            const tripDetailsSection = document.getElementById('tripDetailsSection');
+            const tripDetails = document.getElementById('tripDetails');
+            const loadingSpinner = document.getElementById('loadingSpinner');
+            const resultSection = document.getElementById('resultSection');
+            const streamingOutput = document.getElementById('streamingOutput');
+            const elapsedTime = document.getElementById('elapsedTime');
+            
+            form.addEventListener('submit', async function(e) {
+                e.preventDefault();
+                
+                // Validate required fields
+                const requiredFields = [
+                    'query', 'departure', 'destination', 'travelers', 
+                    'startDate', 'endDate', 'budget'
+                ];
+                
+                let isValid = true;
+                requiredFields.forEach(field => {
+                    const element = document.getElementById(field);
+                    if (!element.value.trim()) {
+                        isValid = false;
+                        element.classList.add('is-invalid');
+                    } else {
+                        element.classList.remove('is-invalid');
+                    }
+                });
+                
+                if (!isValid) {
+                    alert('⚠️ Please fill all necessary fields before generating plan.');
+                    return;
+                }
+                
+                // Collect form data
+                const selectedActivities = Array.from(document.querySelectorAll('.activity-checkbox:checked'))
+                    .map(cb => cb.value);
+                
+                const customActivity = document.getElementById('customActivity').value;
+                if (customActivity) {
+                    selectedActivities.push(customActivity);
+                }
+                
+                const foodPreferences = Array.from(document.querySelectorAll('.food-checkbox:checked'))
+                    .map(cb => cb.value);
+                
+                const tripState = {
+                    query: document.getElementById('query').value.trim(),
+                    userProfile: {
+                        departure: document.getElementById('departure').value.trim(),
+                        destination: document.getElementById('destination').value.trim(),
+                        roundTrip: document.getElementById('roundTrip').checked,
+                        travelers: parseInt(document.getElementById('travelers').value),
+                        dates: `${document.getElementById('startDate').value} to ${document.getElementById('endDate').value}`,
+                        budget: parseFloat(document.getElementById('budget').value),
+                        currency: document.getElementById('currency').value,
+                        interests: selectedActivities,
+                        accommodation: document.getElementById('accommodation').value,
+                        transportation: document.getElementById('transportation').value,
+                        food_preferences: foodPreferences
+                    },
+                    weather: {},
+                    transportOptions: [],
+                    hotels: [],
+                    activities: [],
+                    planner_decision: [],
+                    planner_reason: "",
+                    results: ""
+                };
+                
+                // Show trip details
+                tripDetails.innerHTML = `
+                    <ul>
+                        <li><strong>Destination:</strong> ${tripState.userProfile.destination}</li>
+                        <li><strong>Departure:</strong> ${tripState.userProfile.departure}</li>
+                        <li><strong>Dates:</strong> ${tripState.userProfile.dates}</li>
+                        <li><strong>Round Trip:</strong> ${tripState.userProfile.roundTrip ? 'Yes' : 'No'}</li>
+                        <li><strong>Travelers:</strong> ${tripState.userProfile.travelers}</li>
+                        <li><strong>Budget:</strong> ${tripState.userProfile.budget} ${tripState.userProfile.currency}</li>
+                        <li><strong>Accommodation:</strong> ${tripState.userProfile.accommodation}</li>
+                        <li><strong>Transportation:</strong> ${tripState.userProfile.transportation}</li>
+                        <li><strong>Food:</strong> ${tripState.userProfile.food_preferences.length > 0 ? tripState.userProfile.food_preferences.join(', ') : 'No preference'}</li>
+                        <li><strong>Activities:</strong> ${tripState.userProfile.interests.length > 0 ? tripState.userProfile.interests.join(', ') : 'Not specified'}</li>
+                    </ul>
+                `;
+                tripDetailsSection.style.display = 'block';
+                
+                // Show loading spinner
+                loadingSpinner.style.display = 'block';
+                resultSection.style.display = 'none';
+                streamingOutput.textContent = '';
+                
+                // Record start time
+                const startTime = Date.now();
+                
+                try {
+                    // Send request to FastAPI backend
+                    const response = await fetch('http://localhost:8000/plan', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                        },
+                        body: JSON.stringify(tripState)
+                    });
+                    
+                    if (!response.ok) {
+                        throw new Error(`HTTP error! status: ${response.status}`);
+                    }
+                    
+                    // Handle streaming response
+                    const reader = response.body.getReader();
+                    const decoder = new TextDecoder();
+                    
+                    resultSection.style.display = 'block';
+                    
+                    while (true) {
+                        const { done, value } = await reader.read();
+                        
+                        if (done) {
+                            break;
+                        }
+                        
+                        const chunk = decoder.decode(value, { stream: true });
+                        streamingOutput.textContent += chunk;
+                        streamingOutput.scrollTop = streamingOutput.scrollHeight;
+                    }
+                    
+                    // Calculate and display elapsed time
+                    const endTime = Date.now();
+                    const elapsedSeconds = (endTime - startTime) / 1000;
+                    elapsedTime.textContent = `Thought for ${elapsedSeconds.toFixed(4)} seconds`;
+                    
+                } catch (error) {
+                    console.error('Error:', error);
+                    streamingOutput.textContent = 'Error: ' + error.message;
+                    resultSection.style.display = 'block';
+                } finally {
+                    // Hide loading spinner
+                    loadingSpinner.style.display = 'none';
+                }
+            });
+        });
+    </script>
+</body>
+</html>

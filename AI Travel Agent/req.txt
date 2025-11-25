@@ -1,0 +1,9 @@
+langchain
+langchain_core
+openai
+tavily-python
+python-dotenv
+langchain-openai
+langchain-groq
+fastapi
+uvicorn
